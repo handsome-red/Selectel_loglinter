@@ -10,12 +10,13 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+	"github.com/golangci/golangci-lint/pkg/lint/linter"
 )
 
-const AnalyzerName = "loglinter"
+const linterName = "loglinter"
 
 var Analyzer = &analysis.Analyzer{
-	Name: AnalyzerName,
+	Name: linterName,
 	Doc: "check that logs are written correctly",
 	Run: run,
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
@@ -47,6 +48,41 @@ type LogCall struct {
     FuncName  string
     Message   string
     MessagePos token.Pos
+}
+
+type Settings struct {
+    Strict           bool     `mapstructure:"strict"`
+    SensitivePatterns []string `mapstructure:"sensitive_patterns"`
+    CheckEnglish     bool     `mapstructure:"check_english"`
+    CheckSpecial     bool     `mapstructure:"check_special"`
+    CheckLowercase   bool     `mapstructure:"check_lowercase"`
+    AllowedSpecial   []string `mapstructure:"allowed_special_chars"`
+}
+
+func New(settings *Settings) *linter.Config {
+    analyzer := &analysis.Analyzer{
+        Name: linterName,
+        Doc:  "check that logs are written correctly",
+        Run:  run,
+    }
+    
+    // Настройка анализатора из конфига
+    if settings != nil {
+        if len(settings.SensitivePatterns) > 0 {
+            sensitivePatterns = settings.SensitivePatterns
+        }
+    }
+    
+    lnt := linter.NewLinter(linterName, analyzer.Doc, []*analysis.Analyzer{analyzer}, nil)
+    
+    // Создаем конфиг
+    cfg := linter.NewConfig(lnt)
+    
+    // Настраиваем
+    cfg = cfg.WithSince("v1.60.0")
+    cfg = cfg.WithLoadForGoAnalysis() // вместо WithLoadMode
+    
+    return cfg
 }
 
 func run(pass *analysis.Pass) (any, error)	{

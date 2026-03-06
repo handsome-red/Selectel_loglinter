@@ -1,0 +1,22 @@
+# .golangci.yml
+linters-settings:
+  loglinter:
+    path: ./my-linter.so
+    
+    strict: true
+    sensitive_patterns:
+      - password
+      - token
+      - secret
+      - key
+    check_english: true
+    check_special: true
+    check_lowercase: true
+    allowed_special_chars: [" ", ".", ",", "-", "_", "/", ":", ";", "!", "?"]
+    exclude_paths:
+      - "test"
+      - "vendor"
+
+linters:
+  enable:
+    - loglinter

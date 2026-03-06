@@ -14,4 +14,10 @@ clean:
 	go clean -testcache
 	rm -rf $(LINTER_NAME)
 
-.PHONY: all clean build
+build-plugin:
+    go build -buildmode=plugin -o my-linter.so plugin/plugin.go
+
+install-plugin: build-plugin
+    cp my-linter.so ~/.golangci-lint/plugins/
+	
+.PHONY: all clean build build-plugin install-plugin
