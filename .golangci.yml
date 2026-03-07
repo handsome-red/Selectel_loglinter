@@ -1,22 +1,117 @@
-# .golangci.yml
-linters-settings:
-  loglinter:
-    path: ./my-linter.so
-    
-    strict: true
-    sensitive_patterns:
-      - password
-      - token
-      - secret
-      - key
-    check_english: true
-    check_special: true
-    check_lowercase: true
-    allowed_special_chars: [" ", ".", ",", "-", "_", "/", ":", ";", "!", "?"]
-    exclude_paths:
-      - "test"
-      - "vendor"
+version: "2"
+
+formatters:
+  enable:
+    - gci
+    - gofumpt
 
 linters:
+  default: none
   enable:
-    - loglinter
+    - asasalint
+    - asciicheck
+    - bidichk
+    - containedctx
+    - contextcheck
+    - copyloopvar
+    - cyclop
+    - dogsled
+    - dupl
+    - dupword
+    - durationcheck
+    - err113
+    - errcheck
+    - errname
+    - errorlint
+    - fatcontext
+    - forbidigo
+    - funlen
+    - gocheckcompilerdirectives
+    - gochecknoglobals
+    - gochecknoinits
+    - gocognit
+    - goconst
+    - gocritic
+    - gocyclo
+    - godot
+    - godox
+    - gomoddirectives
+    - gomodguard
+    - goprintffuncname
+    - gosec
+    - govet
+    - importas
+    - inamedparam
+    - ineffassign
+    - interfacebloat
+    - intrange
+    - ireturn
+    - loggercheck
+    - maintidx
+    - makezero
+    - mirror
+    - misspell
+    - musttag
+    - nestif
+    - nilerr
+    - nlreturn
+    - noctx
+    - nolintlint
+    - nonamedreturns
+    - perfsprint
+    - predeclared
+    - reassign
+    - revive
+    - selectel_linter # my_linter
+    - staticcheck
+    - tagalign
+    - tagliatelle
+    - testableexamples
+    - testifylint
+    - thelper
+    - tparallel
+    - unconvert
+    - unparam
+    - unused
+    - usestdlibvars
+    - wastedassign
+    - whitespace
+    - wrapcheck
+    - wsl_v5
+
+  settings:
+    custom:
+      selectel_linter:
+        type: "module"
+        path: ./selectel_linter
+        description: "Log messages linter for Selectel"
+        original-url: github.com/handsome-red/Selectel_loglinter
+        settings:
+          check-english: true
+          check-special: true
+          check-lowercase: true
+          sensitive-patterns:
+            - password
+            - token
+            - secret
+
+    cyclop:
+      max-complexity: 15
+    staticcheck:
+      checks:
+        - '*'
+        - -ST1000
+
+  exclusions:
+    warn-unused: true
+    presets:
+      - comments
+    rules:
+      - linters:
+          - gochecknoglobals
+        path: pkg/analyzer/analyzer.go
+        text: Analyzer is a global variable
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

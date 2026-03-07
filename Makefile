@@ -5,10 +5,10 @@ LINTER_NAME := selectel_linter
 default: lint test vet
 
 test:
-	go test -v -cover ./...
+	go test -v -cover ./pkg/analyzer/...
 
 lint:
-	golangci-lint run
+	./$(LINTER_NAME) run
 
 build:
 	go build ./cmd/$(LINTER_NAME)/

@@ -1,10 +1,10 @@
 package main
 
 import (
-	"log-linter/pkg/golinters/loglinter"
+	"github.com/handsome-red/Selectel_loglinter/pkg/analyzer"
 	"golang.org/x/tools/go/analysis/singlechecker"
 )
 
 func main() {
-	singlechecker.Main(loglinter.Analyzer)
+	singlechecker.Main(analyzer.Analyzer)
 }

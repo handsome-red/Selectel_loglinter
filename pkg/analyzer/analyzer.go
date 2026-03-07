@@ -10,15 +10,14 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	// "github.com/golangci/golangci-lint/pkg/lint/linter"
 )
 
 const linterName = "loglinter"
 
 var Analyzer = &analysis.Analyzer{
-	Name: linterName,
-	Doc: "check that logs are written correctly",
-	Run: run,
+	Name:     linterName,
+	Doc:      "check that logs are written correctly",
+	Run:      run,
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 }
 
@@ -31,35 +30,25 @@ var sensitivePatterns = []string{
 }
 
 var slogMethods = map[string]bool{
-    "Info": true, "Debug": true, "Warn": true, "Error": true,
-    "InfoContext": true, "DebugContext": true, "WarnContext": true, "ErrorContext": true,
+	"Info": true, "Debug": true, "Warn": true, "Error": true,
+	"InfoContext": true, "DebugContext": true, "WarnContext": true, "ErrorContext": true,
 }
 
 var zapMethods = map[string]bool{
-    "Info": true, "Debug": true, "Warn": true, "Error": true,
-    "DPanic": true, "Panic": true, "Fatal": true,
+	"Info": true, "Debug": true, "Warn": true, "Error": true,
+	"DPanic": true, "Panic": true, "Fatal": true,
 }
-
 
 type LogCall struct {
-    Call      *ast.CallExpr
-    Pass      *analysis.Pass
-    Logger    string
-    FuncName  string
-    Message   string
-    MessagePos token.Pos
+	Call       *ast.CallExpr
+	Pass       *analysis.Pass
+	Logger     string
+	FuncName   string
+	Message    string
+	MessagePos token.Pos
 }
 
-type Settings struct {
-    Strict           bool     `mapstructure:"strict"`
-    SensitivePatterns []string `mapstructure:"sensitive_patterns"`
-    CheckEnglish     bool     `mapstructure:"check_english"`
-    CheckSpecial     bool     `mapstructure:"check_special"`
-    CheckLowercase   bool     `mapstructure:"check_lowercase"`
-    AllowedSpecial   []string `mapstructure:"allowed_special_chars"`
-}
-
-func run(pass *analysis.Pass) (any, error)	{
+func run(pass *analysis.Pass) (any, error) {
 	inspect := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 
 	nodeFilter := []ast.Node{
@@ -70,19 +59,19 @@ func run(pass *analysis.Pass) (any, error)	{
 		call := n.(*ast.CallExpr)
 
 		logCall := detectLogCall(call, pass)
-        if logCall == nil {
-            return
-        }
+		if logCall == nil {
+			return
+		}
 
-        message, pos := getMessage(pass, logCall)
-        if message == "" {
-            return
-        }
+		message, pos := getMessage(pass, logCall)
+		if message == "" {
+			return
+		}
 
-        logCall.Message = message
-        logCall.MessagePos = pos
-        
-        checkLogMessage(pass, logCall)
+		logCall.Message = message
+		logCall.MessagePos = pos
+
+		checkLogMessage(pass, logCall)
 	})
 
 	return nil, nil
@@ -112,16 +101,19 @@ func extractString(pass *analysis.Pass, expr ast.Expr) (string, token.Pos) {
 	case *ast.BasicLit:
 		if lit.Kind == token.STRING {
 			str := strings.Trim(lit.Value, "\"")
+
 			return str, lit.Pos()
 		}
 	case *ast.Ident:
-        if obj, ok := pass.TypesInfo.Uses[lit]; ok {
-            if constant, ok := obj.(*types.Const); ok {
-                val := constant.Val().String()
-                return strings.Trim(val, "\""), lit.Pos()
-            }
-        }
+		if obj, ok := pass.TypesInfo.Uses[lit]; ok {
+			if constant, ok := obj.(*types.Const); ok {
+				val := constant.Val().String()
+
+				return strings.Trim(val, "\""), lit.Pos()
+			}
+		}
 	}
+
 	return "", token.NoPos
 }
 
@@ -140,46 +132,47 @@ func detectLogCall(call *ast.CallExpr, pass *analysis.Pass) *LogCall {
 	funcName := funcObj.Name()
 
 	logCall := &LogCall{
-		Call: call,
-		Pass: pass,
+		Call:     call,
+		Pass:     pass,
 		FuncName: funcName,
 	}
 
 	if pkgPath == "log/slog" || strings.HasSuffix(pkgPath, "/slog") {
-        if slogMethods[funcName] {
-            logCall.Logger = "slog"
-            return logCall
-        }
-    }
-    
-    if strings.Contains(pkgPath, "go.uber.org/zap") {
-        if zapMethods[funcName] {
-            logCall.Logger = "zap"
-            return logCall
-        }
-    }
-    
-    return nil
+		if slogMethods[funcName] {
+			logCall.Logger = "slog"
+
+			return logCall
+		}
+	}
+
+	if strings.Contains(pkgPath, "go.uber.org/zap") {
+		if zapMethods[funcName] {
+			logCall.Logger = "zap"
+
+			return logCall
+		}
+	}
+
+	return nil
 }
 
 func checkLogMessage(pass *analysis.Pass, logCall *LogCall) {
-    
 	if logCall.Message == "" {
 		return
 	}
-	
-    if checkSensitiveData(pass, logCall) {
+
+	if checkSensitiveData(pass, logCall) {
 		return
 	}
 
-    if checkEnglishOnly(pass, logCall) {
+	if checkEnglishOnly(pass, logCall) {
 		return
 	}
-	
-    if checkSpecialChars(pass, logCall) {
+
+	if checkSpecialChars(pass, logCall) {
 		return
 	}
-    
+
 	if checkLowerCase(pass, logCall) {
 		return
 	}
@@ -190,8 +183,9 @@ func checkSensitiveData(pass *analysis.Pass, logCall *LogCall) bool {
 
 	for _, pattern := range sensitivePatterns {
 		if strings.Contains(msgLower, strings.ToLower(pattern)) {
-			pass.Reportf(logCall.MessagePos, "log message may contain sensitive data (found %q): %q", 
+			pass.Reportf(logCall.MessagePos, "log message may contain sensitive data (found %q): %q",
 				pattern, logCall.Message)
+
 			return true
 		}
 	}
@@ -200,20 +194,22 @@ func checkSensitiveData(pass *analysis.Pass, logCall *LogCall) bool {
 }
 
 func checkSpecialChars(pass *analysis.Pass, logCall *LogCall) bool {
-    for i, char := range logCall.Message {
-        if (char >= 'a' && char <= 'z') || 
-           (char >= 'A' && char <= 'Z') || 
-           (char >= '0' && char <= '9') || 
-           char == ' ' || char == '.' {
-            continue
-        }
-        
-        pass.Reportf(logCall.MessagePos, 
-            "log message contains special character %q (U+%04X) at position %d: %q",
-            char, char, i, logCall.Message)
-        return true
-    }
-    return false
+	for i, char := range logCall.Message {
+		if (char >= 'a' && char <= 'z') ||
+			(char >= 'A' && char <= 'Z') ||
+			(char >= '0' && char <= '9') ||
+			char == ' ' || char == '.' {
+			continue
+		}
+
+		pass.Reportf(logCall.MessagePos,
+			"log message contains special character %q (U+%04X) at position %d: %q",
+			char, char, i, logCall.Message)
+
+		return true
+	}
+
+	return false
 }
 
 func checkLowerCase(pass *analysis.Pass, logCall *LogCall) bool {
@@ -222,6 +218,7 @@ func checkLowerCase(pass *analysis.Pass, logCall *LogCall) bool {
 
 	if unicode.IsLetter(firstChar) && !unicode.IsLower(firstChar) {
 		pass.Reportf(logCall.MessagePos, "log messages must begin with a lowercase letter: %q", logCall.Message)
+
 		return true
 	}
 
@@ -232,6 +229,7 @@ func checkEnglishOnly(pass *analysis.Pass, logCall *LogCall) bool {
 	for _, char := range logCall.Message {
 		if unicode.IsLetter(char) && !unicode.Is(unicode.Latin, char) {
 			pass.Reportf(logCall.MessagePos, "The log message must be in English (contains the character: %q)", char)
+
 			return true
 		}
 	}

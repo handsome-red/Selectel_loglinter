@@ -1,8 +1,8 @@
-module log-linter
+module github.com/handsome-red/Selectel_loglinter
 
 go 1.24.0
 
-require golang.org/x/tools v0.42.0
+require golang.org/x/tools v0.41.0
 
 require (
 	github.com/google/go-cmp v0.7.0 // indirect

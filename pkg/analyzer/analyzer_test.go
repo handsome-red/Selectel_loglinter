@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/golangci/go-printf-func-name/pkg/analyzer"
+	"github.com/handsome-red/Selectel_loglinter/pkg/analyzer"
 	"golang.org/x/tools/go/analysis/analysistest"
 )
 
@@ -15,6 +15,7 @@ func TestAll(t *testing.T) {
 		t.Fatalf("Failed to get wd: %s", err)
 	}
 
-	testdata := filepath.Join(filepath.Dir(filepath.Dir(wd)), "testdata")
+	testdata := filepath.Join(wd, "..", "..", "testdata")
+
 	analysistest.Run(t, testdata, analyzer.Analyzer, "p")
 }
