@@ -29,8 +29,15 @@ jobs:
           version: latest
           args: --timeout=5m
 
-      - name: Run custom linter
-        run: ./selectel_linter ./...
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v4
+        with:
+          version: latest
+          args: --timeout=5m
+          skip-cache: true
+          skip-pkg-cache: true
+          skip-build-cache: true
+          only-new-issues: false
 
   test:
     name: Test
