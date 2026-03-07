@@ -9,17 +9,23 @@ LogLinter — статический анализатор (линтер) для 
 Поддержка log/slog
 Гибкая конфигурация через YAML
 Авто-исправление для правила о регистре
+Интеграция с golangci-lint
 ### Поддержка go.uber.org/zap не реализована
 
 ## Установка
+```go
 go install github.com/handsome-red/Selectel_loglinter/cmd/selectel_linter@latest
+```
 Или
+```go
 git clone https://github.com/handsome-red/Selectel_loglinter.git
 cd Selectel_loglinter
 make build
+```go
 
 ## Использование
-# Анализ текущего пакета
+```go
+Анализ текущего пакета
 selectel_linter ./...
 
 # Анализ с подробным выводом
@@ -27,9 +33,8 @@ selectel_linter -v ./...
 
 # Анализ конкретного пакета
 selectel_linter ./pkg/...
+```
 
-
-🔌 Интеграция с golangci-lint
 ## Заметки
 Линтеры в том числе и официальные обрабатывают сообщения известные только на этапе компиляции
 Ok: const / "msg"
