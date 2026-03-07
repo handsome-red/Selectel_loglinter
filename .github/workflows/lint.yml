@@ -8,13 +8,11 @@ on:
 
 jobs:
   lint:
-    name: Run linters
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -29,24 +27,23 @@ jobs:
           args: --timeout=5m
 
       - name: Build custom linter
-        run: |
-          go build -o selectel_linter cmd/selectel_linter/main.go
-          golangci-lint custom -v
+        run: go build -o selectel_linter cmd/selectel_linter/main.go
+
+      - name: Run custom linter
+        run: ./selectel_linter ./...
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
 
       - name: Run tests
         run: go test -v -cover ./...
-
-      - name: Run linter on changed files
-        uses: golangci/golangci-lint-action@v8
-        with:
-          version: v2.1.0
-          args: --timeout=5m
-          only-new-issues: true
-          working-directory: .
-
-      - name: Run custom linter
-        run: |
-          ./selectel_linter ./...
-          
-          # # Или через кастомный golangci-lint
-          # ./custom-gcl run
