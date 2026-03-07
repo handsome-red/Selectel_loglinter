@@ -20,14 +20,14 @@ jobs:
           go-version: '1.24'
           cache: true
 
+      - name: Build custom linter
+        run: go build -o selectel_linter cmd/selectel_linter/main.go
+
       - name: Install golangci-lint
         uses: golangci/golangci-lint-action@v4
         with:
           version: latest
           args: --timeout=5m
-
-      - name: Build custom linter
-        run: go build -o selectel_linter cmd/selectel_linter/main.go
 
       - name: Run custom linter
         run: ./selectel_linter ./...
