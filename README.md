@@ -21,7 +21,7 @@ go install github.com/handsome-red/Selectel_loglinter/cmd/selectel_linter@latest
 git clone https://github.com/handsome-red/Selectel_loglinter.git
 cd Selectel_loglinter
 make build
-```go
+```
 
 ## Использование
 ```go
