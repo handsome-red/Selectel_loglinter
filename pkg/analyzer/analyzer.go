@@ -1,4 +1,4 @@
-package loglinter
+package analyzer
 
 import (
 	"go/ast"
@@ -10,7 +10,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
-	"github.com/golangci/golangci-lint/pkg/lint/linter"
+	// "github.com/golangci/golangci-lint/pkg/lint/linter"
 )
 
 const linterName = "loglinter"
@@ -57,32 +57,6 @@ type Settings struct {
     CheckSpecial     bool     `mapstructure:"check_special"`
     CheckLowercase   bool     `mapstructure:"check_lowercase"`
     AllowedSpecial   []string `mapstructure:"allowed_special_chars"`
-}
-
-func New(settings *Settings) *linter.Config {
-    analyzer := &analysis.Analyzer{
-        Name: linterName,
-        Doc:  "check that logs are written correctly",
-        Run:  run,
-    }
-    
-    // Настройка анализатора из конфига
-    if settings != nil {
-        if len(settings.SensitivePatterns) > 0 {
-            sensitivePatterns = settings.SensitivePatterns
-        }
-    }
-    
-    lnt := linter.NewLinter(linterName, analyzer.Doc, []*analysis.Analyzer{analyzer}, nil)
-    
-    // Создаем конфиг
-    cfg := linter.NewConfig(lnt)
-    
-    // Настраиваем
-    cfg = cfg.WithSince("v1.60.0")
-    cfg = cfg.WithLoadForGoAnalysis() // вместо WithLoadMode
-    
-    return cfg
 }
 
 func run(pass *analysis.Pass) (any, error)	{
