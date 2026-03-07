@@ -1,0 +1,13 @@
+# .loglinter.yaml
+strict: false
+check_english: true
+check_special: true
+check_lowercase: true
+sensitive_patterns:
+  - password
+  - token
+  - secret
+  - api_key
+  - private_key
+  - jwt
+  - authorization

@@ -1,0 +1,46 @@
+name: Lint and Test
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  lint:
+    name: Run linters
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+
+      - name: Build custom linter
+        run: |
+          go build -o selectel_linter cmd/selectel_linter/main.go
+          golangci-lint custom -v
+
+      - name: Run tests
+        run: go test -v -cover ./...
+
+      - name: Run linter on changed files
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.1.0
+          args: --timeout=5m
+          only-new-issues: true
+          working-directory: .
+
+      - name: Run custom linter
+        run: |
+          ./selectel_linter ./...
+          
+          # # Или через кастомный golangci-lint
+          # ./custom-gcl run

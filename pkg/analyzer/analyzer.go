@@ -4,8 +4,11 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"os"
+	"path/filepath"
 	"strings"
 	"unicode"
+	"gopkg.in/yaml.v3"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -39,6 +42,27 @@ var zapMethods = map[string]bool{
 	"DPanic": true, "Panic": true, "Fatal": true,
 }
 
+type Config struct {
+	Strict           bool     `json:"strict" yaml:"strict"`
+	CheckEnglish     bool     `json:"check_english" yaml:"check_english"`
+	CheckSpecial     bool     `json:"check_special" yaml:"check_special"`
+	CheckLowercase   bool     `json:"check_lowercase" yaml:"check_lowercase"`
+	SensitivePatterns []string `json:"sensitive_patterns" yaml:"sensitive_patterns"`
+}
+
+var defaultConfig = Config{
+	Strict:         false,
+	CheckEnglish:   true,
+	CheckSpecial:   true,
+	CheckLowercase: true,
+	SensitivePatterns: []string{
+		"password", "passwd", "pwd", "token", "api_key", 
+		"apikey", "secret", "key", "auth", "credential",
+	},
+}
+
+
+
 type LogCall struct {
 	Call       *ast.CallExpr
 	Pass       *analysis.Pass
@@ -46,6 +70,42 @@ type LogCall struct {
 	FuncName   string
 	Message    string
 	MessagePos token.Pos
+}
+
+func LoadConfig() (*Config, error) {
+	dir, err := os.Getwd()
+	if err != nil {
+		return &defaultConfig, nil
+	}
+
+	for {
+		configPath := filepath.Join(dir, ".loglinter.yaml")
+		if _, err := os.Stat(configPath); err == nil {
+			return parseConfig(configPath)
+		}
+		
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+
+	return &defaultConfig, nil
+}
+
+func parseConfig(path string) (*Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+
+	var config Config
+	if err := yaml.Unmarshal(data, &config); err != nil {
+		return nil, err
+	}
+
+	return &config, nil
 }
 
 func run(pass *analysis.Pass) (any, error) {
@@ -183,9 +243,7 @@ func checkSensitiveData(pass *analysis.Pass, logCall *LogCall) bool {
 
 	for _, pattern := range sensitivePatterns {
 		if strings.Contains(msgLower, strings.ToLower(pattern)) {
-			pass.Reportf(logCall.MessagePos, "log message may contain sensitive data (found %q): %q",
-				pattern, logCall.Message)
-
+			pass.Reportf(logCall.MessagePos, "log message contains potentially sensitive data")
 			return true
 		}
 	}
@@ -194,7 +252,7 @@ func checkSensitiveData(pass *analysis.Pass, logCall *LogCall) bool {
 }
 
 func checkSpecialChars(pass *analysis.Pass, logCall *LogCall) bool {
-	for i, char := range logCall.Message {
+	for _, char := range logCall.Message {
 		if (char >= 'a' && char <= 'z') ||
 			(char >= 'A' && char <= 'Z') ||
 			(char >= '0' && char <= '9') ||
@@ -202,10 +260,7 @@ func checkSpecialChars(pass *analysis.Pass, logCall *LogCall) bool {
 			continue
 		}
 
-		pass.Reportf(logCall.MessagePos,
-			"log message contains special character %q (U+%04X) at position %d: %q",
-			char, char, i, logCall.Message)
-
+		pass.Reportf(logCall.MessagePos, "log message contains invalid special characters or emoji")
 		return true
 	}
 
@@ -214,22 +269,39 @@ func checkSpecialChars(pass *analysis.Pass, logCall *LogCall) bool {
 
 func checkLowerCase(pass *analysis.Pass, logCall *LogCall) bool {
 	str := strings.TrimSpace(logCall.Message)
+	if str == "" {
+		return false
+	}
+	
 	firstChar := []rune(str)[0]
-
 	if unicode.IsLetter(firstChar) && !unicode.IsLower(firstChar) {
-		pass.Reportf(logCall.MessagePos, "log messages must begin with a lowercase letter: %q", logCall.Message)
-
+		fixed := string(unicode.ToLower(firstChar)) + str[1:]
+		
+		pass.Report(analysis.Diagnostic{
+			Pos:     logCall.MessagePos,
+			Message: "log message must begin with a lowercase letter",
+			SuggestedFixes: []analysis.SuggestedFix{
+				{
+					Message: "Convert first letter to lowercase",
+					TextEdits: []analysis.TextEdit{
+						{
+							Pos:     logCall.MessagePos,
+							End:     logCall.MessagePos + token.Pos(len(str)),
+							NewText: []byte(fixed),
+						},
+					},
+				},
+			},
+		})
 		return true
 	}
-
 	return false
 }
 
 func checkEnglishOnly(pass *analysis.Pass, logCall *LogCall) bool {
 	for _, char := range logCall.Message {
 		if unicode.IsLetter(char) && !unicode.Is(unicode.Latin, char) {
-			pass.Reportf(logCall.MessagePos, "The log message must be in English (contains the character: %q)", char)
-
+			pass.Reportf(logCall.MessagePos, "log message must be in English")
 			return true
 		}
 	}
