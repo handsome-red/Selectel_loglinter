@@ -24,20 +24,12 @@ jobs:
         run: go build -o selectel_linter cmd/selectel_linter/main.go
 
       - name: Install golangci-lint
-        uses: golangci/golangci-lint-action@v4
-        with:
-          version: latest
-          args: --timeout=5m
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v1.64.8
+          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v4
-        with:
-          version: latest
-          args: --timeout=5m
-          skip-cache: true
-          skip-pkg-cache: true
-          skip-build-cache: true
-          only-new-issues: false
+        run: golangci-lint run --timeout=5m
 
   test:
     name: Test
